@@ -1,0 +1,226 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { favoriteApi } from '../api/favoriteApi'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
+import FavoriteForm from '../components/FavoriteForm.vue'
+import FavoriteTable from '../components/FavoriteTable.vue'
+import { useUser } from '../stores/user'
+
+const router = useRouter()
+const { currentUser, logout, updateProfile } = useUser()
+const favorites = ref([])
+const backendQuery = ref(false)
+const backendTotalAmount = ref(null)
+const loading = ref(true)
+const saving = ref(false)
+const deleting = ref(false)
+const error = ref('')
+const formOpen = ref(false)
+const editingFavorite = ref(null)
+const deletingFavorite = ref(null)
+const totalValue = computed(() => {
+  if (backendTotalAmount.value != null) return backendTotalAmount.value
+  return favorites.value.reduce((sum, favorite) => {
+    const subtotal = favorite.price * favorite.purchaseQuantity
+    return sum + subtotal + subtotal * favorite.feeRate
+  }, 0)
+})
+const amount = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 })
+
+async function loadFavorites() {
+  loading.value = true
+  error.value = ''
+  backendQuery.value = true
+  backendTotalAmount.value = null
+  try {
+    const response = await favoriteApi.getFavorites(currentUser.value.userId)
+    if (Array.isArray(response)) {
+      backendQuery.value = false
+      favorites.value = response
+      return
+    }
+
+    backendQuery.value = true
+    backendTotalAmount.value = Number(response.totalAmount ?? 0)
+    favorites.value = response.products.map((product) => ({
+      ...product,
+      totalFee: Number(product.totalFee),
+      totalAmount: Number(product.totalAmount),
+    }))
+    updateProfile({
+      email: response.email,
+      debitAccount: response.debitAccount,
+    })
+  } catch (requestError) {
+    favorites.value = []
+    error.value = requestError.message || '載入商品清單失敗，請稍後再試。'
+  } finally {
+    loading.value = false
+  }
+}
+
+function openCreate() {
+  editingFavorite.value = null
+  formOpen.value = true
+}
+
+function openEdit(favorite) {
+  editingFavorite.value = favorite
+  formOpen.value = true
+}
+
+async function saveFavorite(payload) {
+  saving.value = true
+  error.value = ''
+  try {
+    if (editingFavorite.value) {
+      const updated = await favoriteApi.updateFavorite(editingFavorite.value.sn, payload)
+      favorites.value = favorites.value.map((favorite) =>
+        favorite.sn === updated.sn ? updated : favorite,
+      )
+    } else {
+      const created = await favoriteApi.addFavorite({
+        ...payload,
+        userId: currentUser.value.userId,
+      })
+      favorites.value = [...favorites.value, created]
+    }
+    formOpen.value = false
+  } catch (requestError) {
+    error.value = requestError.message || '儲存失敗，請稍後再試。'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function removeFavorite() {
+  deleting.value = true
+  error.value = ''
+  try {
+    await favoriteApi.deleteFavorite(deletingFavorite.value.sn)
+    favorites.value = favorites.value.filter(
+      (favorite) => favorite.sn !== deletingFavorite.value.sn,
+    )
+    deletingFavorite.value = null
+  } catch (requestError) {
+    error.value = requestError.message || '刪除失敗，請稍後再試。'
+  } finally {
+    deleting.value = false
+  }
+}
+
+function signOut() {
+  logout()
+  router.push('/login')
+}
+
+onMounted(loadFavorites)
+</script>
+
+<template>
+  <main v-if="currentUser" class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/favorites" aria-label="金融商品喜好紀錄系統首頁">
+        <span class="brand-mark small-mark">F</span>
+        <span>金融商品喜好紀錄系統</span>
+      </a>
+      <div class="topbar-user">
+        <span class="user-avatar">{{ currentUser.userId.slice(0, 1).toUpperCase() }}</span>
+        <div class="user-identity">
+          <strong>{{ currentUser.userId }}</strong>
+          <span>已登入</span>
+        </div>
+        <button class="logout-button" type="button" @click="signOut">登出</button>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <nav class="breadcrumbs" aria-label="麵包屑">首頁 <span>/</span> 商品喜好清單</nav>
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">MY PORTFOLIO</p>
+          <h1>商品喜好清單</h1>
+          <p class="page-subtitle">檢視並管理您收藏的金融商品與預計扣款金額。</p>
+        </div>
+        <button
+          class="button button-primary add-button"
+          type="button"
+          :disabled="backendQuery"
+          :title="backendQuery ? '新增功能尚未串接後端' : undefined"
+          @click="openCreate"
+        >
+          <span aria-hidden="true">＋</span> 新增商品
+        </button>
+      </section>
+
+      <section class="account-strip" aria-label="使用者資訊">
+        <div class="account-item">
+          <span class="account-icon">ID</span>
+          <div><span>使用者</span><strong>{{ currentUser.userId }}</strong></div>
+        </div>
+        <div class="account-item">
+          <span class="account-icon">@</span>
+          <div><span>電子郵件</span><strong>{{ currentUser.email || '—' }}</strong></div>
+        </div>
+        <div class="account-item">
+          <span class="account-icon">帳</span>
+          <div><span>預設扣款帳號</span><strong>{{ currentUser.debitAccount || '—' }}</strong></div>
+        </div>
+      </section>
+
+      <section class="summary-card">
+        <div class="summary-copy">
+          <span>喜好商品筆數</span>
+          <strong>{{ favorites.length }} <small>項</small></strong>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="summary-copy">
+          <span>預計扣款總金額</span>
+          <strong>NT$ {{ amount.format(totalValue) }}</strong>
+        </div>
+        <span class="summary-note">含商品金額與手續費</span>
+      </section>
+
+      <section class="list-card">
+        <div class="list-heading">
+          <div>
+            <h2>我的喜好商品</h2>
+            <p>以下金額依商品價格、購買數量與手續費率計算</p>
+          </div>
+          <span class="record-count">{{ backendQuery ? '後端查詢' : `${favorites.length} 筆紀錄` }}</span>
+        </div>
+        <p v-if="backendQuery" class="data-note">
+          目前為後端查詢模式；後端尚未提供商品價格、手續費率及購買數量，這些欄位暫以「—」表示。
+        </p>
+        <div v-if="error" class="alert-error" role="alert">{{ error }}</div>
+        <div v-if="loading" class="loading-state">正在載入商品資料…</div>
+        <FavoriteTable
+          v-else
+          :favorites="favorites"
+          :readonly="backendQuery"
+          @edit="openEdit"
+          @delete="deletingFavorite = $event"
+        />
+        <div class="table-footnote"><span class="info-dot">i</span> 金額為試算結果，實際扣款金額以交易確認資訊為準。</div>
+      </section>
+      <footer class="page-footer">© 2026 金融商品喜好紀錄系統 <span>資料僅供個人管理使用</span></footer>
+    </div>
+
+    <FavoriteForm
+      v-if="formOpen"
+      :favorite="editingFavorite"
+      :default-account="currentUser.debitAccount"
+      :saving="saving"
+      @submit="saveFavorite"
+      @cancel="formOpen = false"
+    />
+    <ConfirmDialog
+      v-if="deletingFavorite"
+      :product-name="deletingFavorite.productName"
+      :deleting="deleting"
+      @confirm="removeFavorite"
+      @cancel="deletingFavorite = null"
+    />
+  </main>
+</template>
