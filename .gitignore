@@ -1,0 +1,14 @@
+﻿# Local secrets and environment files
+**/.env
+**/.env.*
+!**/.env.example
+**/application-local.properties
+
+# Build output and dependencies
+**/target/
+**/build/
+**/node_modules/
+
+# IDE files
+**/.idea/
+**/*.iml

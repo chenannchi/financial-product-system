@@ -1,0 +1,4 @@
+SELECT 1 AS TestA
+;
+SELECT 2 AS TestB
+;
