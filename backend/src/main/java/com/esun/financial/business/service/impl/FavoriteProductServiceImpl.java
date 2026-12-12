@@ -92,15 +92,21 @@ public class FavoriteProductServiceImpl implements FavoriteProductService {
     public UpdateFavoriteProductResponse updateFavoriteProduct(
             Long sn,
             String userId,
+            String productName,
+            BigDecimal price,
+            BigDecimal feeRate,
             Integer purchaseQuantity,
             String account
     ) {
         UpdatedFavoriteProductRecord record = favoriteProductRepository.updateFavoriteProduct(
-                sn, userId, purchaseQuantity, account);
+                sn, userId, productName, price, feeRate, purchaseQuantity, account);
         return new UpdateFavoriteProductResponse(
                 record.sn(),
                 record.userId(),
                 record.productNo(),
+                record.productName(),
+                record.price(),
+                record.feeRate(),
                 record.purchaseQuantity(),
                 record.account(),
                 record.totalFee(),

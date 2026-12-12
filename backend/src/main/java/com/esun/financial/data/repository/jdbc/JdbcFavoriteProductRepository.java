@@ -25,7 +25,7 @@ public class JdbcFavoriteProductRepository implements FavoriteProductRepository 
     private static final String ADD_FAVORITE_PRODUCT_CALL =
             "{call sp_add_favorite_product(?, ?, ?, ?, ?, ?)}";
     private static final String UPDATE_FAVORITE_PRODUCT_CALL =
-            "{call sp_update_favorite_product(?, ?, ?, ?)}";
+            "{call sp_update_favorite_product(?, ?, ?, ?, ?, ?, ?)}";
     private static final String DELETE_FAVORITE_PRODUCT_CALL =
             "{call sp_delete_favorite_product(?, ?)}";
 
@@ -103,6 +103,9 @@ public class JdbcFavoriteProductRepository implements FavoriteProductRepository 
     public UpdatedFavoriteProductRecord updateFavoriteProduct(
             Long sn,
             String userId,
+            String productName,
+            BigDecimal price,
+            BigDecimal feeRate,
             Integer purchaseQuantity,
             String account
     ) {
@@ -111,8 +114,11 @@ public class JdbcFavoriteProductRepository implements FavoriteProductRepository 
                     CallableStatement statement = connection.prepareCall(UPDATE_FAVORITE_PRODUCT_CALL);
                     statement.setLong(1, sn);
                     statement.setString(2, userId);
-                    statement.setInt(3, purchaseQuantity);
-                    statement.setString(4, account);
+                    statement.setString(3, productName);
+                    statement.setBigDecimal(4, price);
+                    statement.setBigDecimal(5, feeRate);
+                    statement.setInt(6, purchaseQuantity);
+                    statement.setString(7, account);
                     return statement;
                 },
                 (CallableStatementCallback<UpdatedFavoriteProductRecord>) statement -> {
@@ -125,6 +131,9 @@ public class JdbcFavoriteProductRepository implements FavoriteProductRepository 
                                             resultSet.getLong("SN"),
                                             resultSet.getString("UserID"),
                                             resultSet.getLong("ProductNo"),
+                                            resultSet.getString("ProductName"),
+                                            resultSet.getBigDecimal("Price"),
+                                            resultSet.getBigDecimal("FeeRate"),
                                             resultSet.getInt("PurchaseQuantity"),
                                             resultSet.getString("Account"),
                                             resultSet.getBigDecimal("TotalFee"),

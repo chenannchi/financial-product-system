@@ -68,7 +68,14 @@ public class FavoriteProductController {
             @Valid @RequestBody UpdateFavoriteProductRequest request
     ) {
         return ResponseEntity.ok(favoriteProductService.updateFavoriteProduct(
-                sn, userId, request.purchaseQuantity(), request.account()));
+                sn,
+                userId,
+                request.productName(),
+                request.price(),
+                request.feeRate(),
+                request.purchaseQuantity(),
+                request.account()
+        ));
     }
 
     @DeleteMapping("/{sn}")

@@ -22,6 +22,9 @@ public interface FavoriteProductService {
     UpdateFavoriteProductResponse updateFavoriteProduct(
             Long sn,
             String userId,
+            String productName,
+            BigDecimal price,
+            BigDecimal feeRate,
             Integer purchaseQuantity,
             String account
     );
