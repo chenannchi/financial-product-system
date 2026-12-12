@@ -1,11 +1,4 @@
-# 04_stored_procedures.sql
-
 USE financial_product_db;
-
-
--- =========================================
--- 1. 查詢使用者喜好的金融商品清單
--- =========================================
 
 DROP PROCEDURE IF EXISTS sp_get_favorite_products;
 DELIMITER //
@@ -15,16 +8,16 @@ CREATE PROCEDURE sp_get_favorite_products(
 )
 BEGIN
     SELECT
-        l.SN,
-        p.ProductName,
-        p.Price,
-        p.FeeRate,
+        l.SN AS SN,
+        p.ProductName AS ProductName,
+        p.Price AS Price,
+        p.FeeRate AS FeeRate,
         l.Account AS PlannedDebitAccount,
-        l.PurchaseQuantity,
-        l.TotalFee,
-        l.TotalAmount,
+        l.PurchaseQuantity AS PurchaseQuantity,
+        l.TotalFee AS TotalFee,
+        l.TotalAmount AS TotalAmount,
         u.Account AS DebitAccount,
-        u.Email
+        u.Email AS Email
     FROM LikeList l
     INNER JOIN `User` u
         ON l.UserID = u.UserID
@@ -36,10 +29,6 @@ END //
 
 DELIMITER ;
 
-
--- =========================================
--- 2. 新增使用者喜好的金融商品
--- =========================================
 
 DROP PROCEDURE IF EXISTS sp_add_favorite_product;
 DELIMITER //
@@ -64,22 +53,18 @@ BEGIN
         RESIGNAL;
     END;
 
-    -- 驗證輸入資料
     IF p_UserID IS NULL OR TRIM(p_UserID) = ''
        OR p_ProductName IS NULL OR TRIM(p_ProductName) = ''
        OR p_Price IS NULL OR p_Price < 0
        OR p_FeeRate IS NULL OR p_FeeRate < 0
        OR p_PurchaseQuantity IS NULL OR p_PurchaseQuantity <= 0
        OR p_Account IS NULL OR TRIM(p_Account) = '' THEN
-
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Invalid input data';
-
+            SET MESSAGE_TEXT = 'Invalid input data';
     END IF;
 
     START TRANSACTION;
 
-    -- 新增商品資料
     INSERT INTO Product (
         UserID,
         ProductName,
@@ -95,7 +80,6 @@ BEGIN
 
     SET v_ProductNo = LAST_INSERT_ID();
 
-    -- 計算手續費及預計扣款總金額
     SET v_TotalFee = ROUND(
         p_Price * p_PurchaseQuantity * p_FeeRate,
         2
@@ -106,7 +90,6 @@ BEGIN
         2
     );
 
-    -- 新增喜好清單資料
     INSERT INTO LikeList (
         UserID,
         ProductNo,
@@ -128,7 +111,6 @@ BEGIN
 
     COMMIT;
 
-    -- 回傳新增結果
     SELECT
         v_SN AS SN,
         v_ProductNo AS ProductNo,
@@ -136,15 +118,10 @@ BEGIN
         p_ProductName AS ProductName,
         v_TotalFee AS TotalFee,
         v_TotalAmount AS TotalAmount;
-
 END //
 
 DELIMITER ;
 
-
--- =========================================
--- 3. 修改使用者喜好的金融商品
--- =========================================
 
 DROP PROCEDURE IF EXISTS sp_update_favorite_product;
 DELIMITER //
@@ -171,17 +148,17 @@ BEGIN
 
     IF p_UserID IS NULL OR TRIM(p_UserID) = '' THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'User ID cannot be empty';
+            SET MESSAGE_TEXT = 'User ID cannot be empty';
     END IF;
 
     IF p_PurchaseQuantity IS NULL OR p_PurchaseQuantity <= 0 THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Purchase quantity must be greater than zero';
+            SET MESSAGE_TEXT = 'Purchase quantity must be greater than zero';
     END IF;
 
     IF p_Account IS NULL OR TRIM(p_Account) = '' THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Account cannot be empty';
+            SET MESSAGE_TEXT = 'Account cannot be empty';
     END IF;
 
     START TRANSACTION;
@@ -189,22 +166,25 @@ BEGIN
     SELECT COUNT(*)
     INTO v_RecordCount
     FROM LikeList
-    WHERE SN = p_SN AND UserID = p_UserID;
+    WHERE SN = p_SN
+      AND UserID = p_UserID;
 
     IF v_RecordCount = 0 THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Favorite record does not exist for this user';
+            SET MESSAGE_TEXT = 'Favorite record does not exist for this user';
     END IF;
 
     SELECT ProductNo
     INTO v_ProductNo
     FROM LikeList
-    WHERE SN = p_SN AND UserID = p_UserID;
+    WHERE SN = p_SN
+      AND UserID = p_UserID;
 
     SELECT Price, FeeRate
     INTO v_Price, v_FeeRate
     FROM Product
-    WHERE `No` = v_ProductNo AND UserID = p_UserID;
+    WHERE `No` = v_ProductNo
+      AND UserID = p_UserID;
 
     SET v_TotalFee = ROUND(
         v_Price * p_PurchaseQuantity * v_FeeRate,
@@ -222,22 +202,19 @@ BEGIN
         Account = p_Account,
         TotalFee = v_TotalFee,
         TotalAmount = v_TotalAmount
-    WHERE SN = p_SN AND UserID = p_UserID;
+    WHERE SN = p_SN
+      AND UserID = p_UserID;
 
     COMMIT;
 
     SELECT *
     FROM LikeList
-    WHERE SN = p_SN AND UserID = p_UserID;
-
+    WHERE SN = p_SN
+      AND UserID = p_UserID;
 END //
 
 DELIMITER ;
 
-
--- =========================================
--- 4. 刪除使用者喜好的金融商品
--- =========================================
 
 DROP PROCEDURE IF EXISTS sp_delete_favorite_product;
 DELIMITER //
@@ -257,7 +234,7 @@ BEGIN
 
     IF p_UserID IS NULL OR TRIM(p_UserID) = '' THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'User ID cannot be empty';
+            SET MESSAGE_TEXT = 'User ID cannot be empty';
     END IF;
 
     START TRANSACTION;
@@ -265,22 +242,23 @@ BEGIN
     SELECT COUNT(*)
     INTO v_RecordCount
     FROM LikeList
-    WHERE SN = p_SN AND UserID = p_UserID;
+    WHERE SN = p_SN
+      AND UserID = p_UserID;
 
     IF v_RecordCount = 0 THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Favorite record does not exist for this user';
+            SET MESSAGE_TEXT = 'Favorite record does not exist for this user';
     END IF;
 
     DELETE FROM LikeList
-    WHERE SN = p_SN AND UserID = p_UserID;
+    WHERE SN = p_SN
+      AND UserID = p_UserID;
 
     COMMIT;
 
     SELECT
         'Favorite product deleted successfully' AS Message,
         p_SN AS DeletedSN;
-
 END //
 
 DELIMITER ;
