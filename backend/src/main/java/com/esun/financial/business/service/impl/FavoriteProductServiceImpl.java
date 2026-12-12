@@ -29,8 +29,12 @@ public class FavoriteProductServiceImpl implements FavoriteProductService {
 
         List<FavoriteProductItemResponse> products = records.stream()
                 .map(record -> new FavoriteProductItemResponse(
+                        record.sn(),
                         record.productName(),
+                        record.price(),
+                        record.feeRate(),
                         record.plannedDebitAccount(),
+                        record.purchaseQuantity(),
                         record.totalFee(),
                         record.totalAmount()
                 ))

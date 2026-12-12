@@ -142,8 +142,12 @@ public class JdbcFavoriteProductRepository implements FavoriteProductRepository 
 
     private FavoriteProductRecord mapRow(ResultSet resultSet) throws SQLException {
         return new FavoriteProductRecord(
+                resultSet.getLong("SN"),
                 resultSet.getString("ProductName"),
+                resultSet.getBigDecimal("Price"),
+                resultSet.getBigDecimal("FeeRate"),
                 resultSet.getString("PlannedDebitAccount"),
+                resultSet.getInt("PurchaseQuantity"),
                 resultSet.getBigDecimal("TotalFee"),
                 resultSet.getBigDecimal("TotalAmount"),
                 resultSet.getString("DebitAccount"),
