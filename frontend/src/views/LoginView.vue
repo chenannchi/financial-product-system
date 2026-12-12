@@ -30,7 +30,6 @@ function submit() {
         <input id="user-id" v-model="userId" autocomplete="username" placeholder="請輸入使用者 ID" />
         <p v-if="error" class="field-error" role="alert">{{ error }}</p>
         <button class="button button-primary login-button" type="submit">登入系統 <span aria-hidden="true">→</span></button>
-        <p class="hint">MVP 示範登入，不需密碼。可輸入 <strong>demo</strong> 查看範例資料。</p>
       </form>
     </section>
     <aside class="login-aside">

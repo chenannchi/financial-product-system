@@ -117,8 +117,6 @@ td { padding: 15px 14px; border-top: 1px solid #edf0f3; color: #526579; font-siz
 .login-form input { height: 46px; }
 .login-button { height: 46px; margin-top: 12px; text-align: left; }
 .login-button span { float: right; font-size: 18px; line-height: 15px; }
-.hint { margin: 5px 0 0; color: #9aa5ae; font-size: 11px; line-height: 1.7; }
-.hint strong { color: #687e91; }
 .field-error { margin: 0; color: #b33f4b; font-size: 11px; }
 .login-aside { position: relative; overflow: hidden; display: flex; align-items: center; padding: 8vw; background: #12345b; color: #fff; }
 .login-aside:after { position: absolute; inset: 0; background: linear-gradient(140deg, rgb(20 64 105 / 25%), transparent 58%); content: ''; }
