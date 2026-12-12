@@ -15,9 +15,15 @@ CREATE TABLE IF NOT EXISTS `User` (
 -- =========================================
 CREATE TABLE IF NOT EXISTS Product (
     `No` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '產品流水號',
+    UserID VARCHAR(20) NOT NULL COMMENT '建立商品的使用者 ID',
     ProductName VARCHAR(150) NOT NULL COMMENT '產品名稱',
     Price DECIMAL(18, 0) NOT NULL,
     FeeRate DECIMAL(8, 6) NOT NULL COMMENT '手續費率，例如 0.1 代表 10%',
+
+    CONSTRAINT fk_product_user
+        FOREIGN KEY (UserID)
+        REFERENCES `User`(UserID),
+
     CONSTRAINT chk_product_price CHECK (Price >= 0),
     CONSTRAINT chk_product_fee_rate CHECK (FeeRate >= 0)
 );
