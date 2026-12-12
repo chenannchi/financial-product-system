@@ -59,8 +59,8 @@ function submit() {
           <input v-model="form.productName" required maxlength="100" placeholder="例如：穩健收益債券基金" />
         </label>
         <label v-if="!isEditing">
-          商品價格（NT$）
-          <input v-model.number="form.price" required type="number" min="0.01" step="0.01" />
+          商品價格（NT$，整數）
+          <input v-model.number="form.price" required type="number" min="0" step="1" />
         </label>
         <label v-if="!isEditing">
           手續費率（%）

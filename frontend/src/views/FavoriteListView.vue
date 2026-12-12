@@ -28,7 +28,7 @@ const totalValue = computed(() => {
 })
 const amount = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 })
 
-async function loadFavorites() {
+async function loadFavorites({ preserveOnError = false } = {}) {
   loading.value = true
   error.value = ''
   backendQuery.value = true
@@ -53,8 +53,9 @@ async function loadFavorites() {
       debitAccount: response.debitAccount,
     })
   } catch (requestError) {
-    favorites.value = []
-    error.value = requestError.message || '載入商品清單失敗，請稍後再試。'
+    if (!preserveOnError) favorites.value = []
+    const message = requestError.message || '載入商品清單失敗，請稍後再試。'
+    error.value = preserveOnError ? `商品已新增，但清單更新失敗：${message}` : message
   } finally {
     loading.value = false
   }
@@ -80,13 +81,22 @@ async function saveFavorite(payload) {
         favorite.sn === updated.sn ? updated : favorite,
       )
     } else {
-      const created = await favoriteApi.addFavorite({
+      const requestPayload = {
         ...payload,
         userId: currentUser.value.userId,
-      })
+      }
+      const response = await favoriteApi.addFavorite(requestPayload)
+      const created = { ...requestPayload, ...response }
       favorites.value = [...favorites.value, created]
+      if (backendQuery.value) {
+        backendTotalAmount.value =
+          Number(backendTotalAmount.value || 0) + Number(created.totalAmount || 0)
+      }
     }
     formOpen.value = false
+    if (!editingFavorite.value && backendQuery.value) {
+      await loadFavorites({ preserveOnError: true })
+    }
   } catch (requestError) {
     error.value = requestError.message || '儲存失敗，請稍後再試。'
   } finally {
@@ -146,8 +156,7 @@ onMounted(loadFavorites)
         <button
           class="button button-primary add-button"
           type="button"
-          :disabled="backendQuery"
-          :title="backendQuery ? '新增功能尚未串接後端' : undefined"
+          :disabled="loading || saving"
           @click="openCreate"
         >
           <span aria-hidden="true">＋</span> 新增商品
@@ -191,7 +200,7 @@ onMounted(loadFavorites)
           <span class="record-count">{{ backendQuery ? '後端查詢' : `${favorites.length} 筆紀錄` }}</span>
         </div>
         <p v-if="backendQuery" class="data-note">
-          目前為後端查詢模式；後端尚未提供商品價格、手續費率及購買數量，這些欄位暫以「—」表示。
+          查詢 API 尚未回傳商品價格、手續費率及購買數量，列表欄位暫以「—」表示；新增商品會直接送至後端。
         </p>
         <div v-if="error" class="alert-error" role="alert">{{ error }}</div>
         <div v-if="loading" class="loading-state">正在載入商品資料…</div>
