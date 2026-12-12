@@ -6,9 +6,14 @@ const forceMockApi = import.meta.env.VITE_USE_MOCK_API === 'true'
 const useMockQuery =
   forceMockApi || import.meta.env.VITE_USE_MOCK_FAVORITE_QUERY === 'true'
 const useMockAdd =
-  forceMockApi || import.meta.env.VITE_USE_MOCK_FAVORITE_ADD === 'true'
-const useMockOtherMutations =
-  forceMockApi || import.meta.env.VITE_USE_MOCK_FAVORITE_MUTATIONS !== 'false'
+  forceMockApi ||
+  useMockQuery ||
+  import.meta.env.VITE_USE_MOCK_FAVORITE_ADD === 'true'
+const useMockUpdate =
+  forceMockApi ||
+  useMockQuery ||
+  import.meta.env.VITE_USE_MOCK_FAVORITE_UPDATE === 'true' ||
+  import.meta.env.VITE_USE_MOCK_FAVORITE_MUTATIONS === 'true'
 
 export const favoriteApi = {
   getFavorites(userId) {
@@ -26,16 +31,19 @@ export const favoriteApi = {
       .then(({ data }) => data)
   },
 
-  updateFavorite(sn, payload) {
-    if (useMockOtherMutations) return mockFavoriteApi.updateFavorite(sn, payload)
+  updateFavorite(sn, userId, payload) {
+    if (useMockUpdate) return mockFavoriteApi.updateFavorite(sn, payload)
     const { plannedDebitAccount, ...fields } = payload
     return http
-      .put(`/api/favorite-products/${sn}`, { ...fields, account: plannedDebitAccount })
+      .put(
+        `/api/favorite-products/${sn}`,
+        { ...fields, account: plannedDebitAccount },
+        { params: { userId } },
+      )
       .then(({ data }) => data)
   },
 
   deleteFavorite(sn) {
-    if (useMockOtherMutations) return mockFavoriteApi.deleteFavorite(sn)
-    return http.delete(`/api/favorite-products/${sn}`).then(({ data }) => data)
+    return mockFavoriteApi.deleteFavorite(sn)
   },
 }

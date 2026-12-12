@@ -1,10 +1,14 @@
 <script setup>
-defineProps({
+import { computed } from 'vue'
+
+const props = defineProps({
   favorites: { type: Array, required: true },
-  readonly: { type: Boolean, default: false },
+  allowEdit: { type: Boolean, default: true },
+  allowDelete: { type: Boolean, default: true },
 })
 defineEmits(['edit', 'delete'])
 
+const showActions = computed(() => props.allowEdit || props.allowDelete)
 const number = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 })
 const moneyFormat = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 })
 
@@ -35,7 +39,7 @@ function totalAmount(favorite) {
           <th>預計扣款帳號</th>
           <th>總手續費</th>
           <th>預計扣款總金額</th>
-          <th v-if="!readonly" class="actions-heading">操作</th>
+          <th v-if="showActions" class="actions-heading">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -52,15 +56,29 @@ function totalAmount(favorite) {
           <td class="amount-cell">
             {{ favorite.totalAmount == null && favorite.price == null ? '—' : money(totalAmount(favorite)) }}
           </td>
-          <td v-if="!readonly">
+          <td v-if="showActions">
             <div class="row-actions">
-              <button class="text-button" type="button" @click="$emit('edit', favorite)">修改</button>
-              <button class="text-button danger-text" type="button" @click="$emit('delete', favorite)">刪除</button>
+              <button
+                v-if="props.allowEdit && favorite.sn != null"
+                class="text-button"
+                type="button"
+                @click="$emit('edit', favorite)"
+              >
+                修改
+              </button>
+              <button
+                v-if="props.allowDelete"
+                class="text-button danger-text"
+                type="button"
+                @click="$emit('delete', favorite)"
+              >
+                刪除
+              </button>
             </div>
           </td>
         </tr>
         <tr v-if="favorites.length === 0">
-          <td class="empty-state" :colspan="readonly ? 7 : 8">
+          <td class="empty-state" :colspan="showActions ? 8 : 7">
             <strong>目前還沒有喜好商品</strong>
             <span>新增一筆商品，開始管理您的投資喜好。</span>
           </td>

@@ -11,6 +11,13 @@ const router = useRouter()
 const { currentUser, logout, updateProfile } = useUser()
 const favorites = ref([])
 const backendQuery = ref(false)
+const canEditFavorites = computed(
+  () =>
+    !backendQuery.value ||
+    favorites.value.every(
+      (favorite) => favorite.sn != null && favorite.purchaseQuantity != null,
+    ),
+)
 const backendTotalAmount = ref(null)
 const loading = ref(true)
 const saving = ref(false)
@@ -28,7 +35,7 @@ const totalValue = computed(() => {
 })
 const amount = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 })
 
-async function loadFavorites({ preserveOnError = false } = {}) {
+async function loadFavorites({ preserveOnError = false, successfulAction = '操作' } = {}) {
   loading.value = true
   error.value = ''
   backendQuery.value = true
@@ -45,6 +52,10 @@ async function loadFavorites({ preserveOnError = false } = {}) {
     backendTotalAmount.value = Number(response.totalAmount ?? 0)
     favorites.value = response.products.map((product) => ({
       ...product,
+      price: product.price == null ? null : Number(product.price),
+      feeRate: product.feeRate == null ? null : Number(product.feeRate),
+      purchaseQuantity:
+        product.purchaseQuantity == null ? null : Number(product.purchaseQuantity),
       totalFee: Number(product.totalFee),
       totalAmount: Number(product.totalAmount),
     }))
@@ -55,7 +66,9 @@ async function loadFavorites({ preserveOnError = false } = {}) {
   } catch (requestError) {
     if (!preserveOnError) favorites.value = []
     const message = requestError.message || '載入商品清單失敗，請稍後再試。'
-    error.value = preserveOnError ? `商品已新增，但清單更新失敗：${message}` : message
+    error.value = preserveOnError
+      ? `${successfulAction}已成功，但清單更新失敗：${message}`
+      : message
   } finally {
     loading.value = false
   }
@@ -74,12 +87,19 @@ function openEdit(favorite) {
 async function saveFavorite(payload) {
   saving.value = true
   error.value = ''
+  const isEditing = Boolean(editingFavorite.value)
   try {
-    if (editingFavorite.value) {
-      const updated = await favoriteApi.updateFavorite(editingFavorite.value.sn, payload)
-      favorites.value = favorites.value.map((favorite) =>
-        favorite.sn === updated.sn ? updated : favorite,
+    if (isEditing) {
+      const updated = await favoriteApi.updateFavorite(
+        editingFavorite.value.sn,
+        currentUser.value.userId,
+        payload,
       )
+      if (!backendQuery.value) {
+        favorites.value = favorites.value.map((favorite) =>
+          favorite.sn === updated.sn ? updated : favorite,
+        )
+      }
     } else {
       const requestPayload = {
         ...payload,
@@ -94,8 +114,11 @@ async function saveFavorite(payload) {
       }
     }
     formOpen.value = false
-    if (!editingFavorite.value && backendQuery.value) {
-      await loadFavorites({ preserveOnError: true })
+    if (backendQuery.value) {
+      await loadFavorites({
+        preserveOnError: true,
+        successfulAction: isEditing ? '修改' : '新增',
+      })
     }
   } catch (requestError) {
     error.value = requestError.message || '儲存失敗，請稍後再試。'
@@ -200,14 +223,19 @@ onMounted(loadFavorites)
           <span class="record-count">{{ backendQuery ? '後端查詢' : `${favorites.length} 筆紀錄` }}</span>
         </div>
         <p v-if="backendQuery" class="data-note">
-          查詢 API 尚未回傳商品價格、手續費率及購買數量，列表欄位暫以「—」表示；新增商品會直接送至後端。
+          {{
+            canEditFavorites
+              ? '修改目前僅支援購買數量與預計扣款帳號；商品價格及手續費率僅供參考。'
+              : '查詢回應尚未包含修改所需的 sn 或購買數量，請確認後端已部署更新後的 API 契約。'
+          }}
         </p>
         <div v-if="error" class="alert-error" role="alert">{{ error }}</div>
         <div v-if="loading" class="loading-state">正在載入商品資料…</div>
         <FavoriteTable
           v-else
           :favorites="favorites"
-          :readonly="backendQuery"
+          :allow-edit="canEditFavorites"
+          :allow-delete="!backendQuery"
           @edit="openEdit"
           @delete="deletingFavorite = $event"
         />
