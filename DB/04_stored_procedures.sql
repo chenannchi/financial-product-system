@@ -129,16 +129,17 @@ DELIMITER //
 CREATE PROCEDURE sp_update_favorite_product(
     IN p_SN BIGINT,
     IN p_UserID VARCHAR(20),
+    IN p_ProductName VARCHAR(150),
+    IN p_Price DECIMAL(18, 0),
+    IN p_FeeRate DECIMAL(8, 6),
     IN p_PurchaseQuantity INT,
     IN p_Account VARCHAR(50)
 )
 BEGIN
-    DECLARE v_Price DECIMAL(18, 2);
-    DECLARE v_FeeRate DECIMAL(8, 6);
     DECLARE v_ProductNo BIGINT;
+    DECLARE v_RecordCount INT DEFAULT 0;
     DECLARE v_TotalFee DECIMAL(18, 2);
     DECLARE v_TotalAmount DECIMAL(18, 2);
-    DECLARE v_RecordCount INT DEFAULT 0;
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
@@ -149,6 +150,21 @@ BEGIN
     IF p_UserID IS NULL OR TRIM(p_UserID) = '' THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'User ID cannot be empty';
+    END IF;
+
+    IF p_ProductName IS NULL OR TRIM(p_ProductName) = '' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Product name cannot be empty';
+    END IF;
+
+    IF p_Price IS NULL OR p_Price < 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Price cannot be negative';
+    END IF;
+
+    IF p_FeeRate IS NULL OR p_FeeRate < 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Fee rate cannot be negative';
     END IF;
 
     IF p_PurchaseQuantity IS NULL OR p_PurchaseQuantity <= 0 THEN
@@ -180,19 +196,21 @@ BEGIN
     WHERE SN = p_SN
       AND UserID = p_UserID;
 
-    SELECT Price, FeeRate
-    INTO v_Price, v_FeeRate
-    FROM Product
+    UPDATE Product
+    SET
+        ProductName = p_ProductName,
+        Price = p_Price,
+        FeeRate = p_FeeRate
     WHERE `No` = v_ProductNo
       AND UserID = p_UserID;
 
     SET v_TotalFee = ROUND(
-        v_Price * p_PurchaseQuantity * v_FeeRate,
+        p_Price * p_PurchaseQuantity * p_FeeRate,
         2
     );
 
     SET v_TotalAmount = ROUND(
-        v_Price * p_PurchaseQuantity + v_TotalFee,
+        p_Price * p_PurchaseQuantity + v_TotalFee,
         2
     );
 
@@ -207,10 +225,23 @@ BEGIN
 
     COMMIT;
 
-    SELECT *
-    FROM LikeList
-    WHERE SN = p_SN
-      AND UserID = p_UserID;
+    SELECT
+        l.SN AS SN,
+        l.UserID AS UserID,
+        l.ProductNo AS ProductNo,
+        p.ProductName AS ProductName,
+        p.Price AS Price,
+        p.FeeRate AS FeeRate,
+        l.PurchaseQuantity AS PurchaseQuantity,
+        l.Account AS Account,
+        l.TotalFee AS TotalFee,
+        l.TotalAmount AS TotalAmount
+    FROM LikeList l
+    INNER JOIN Product p
+        ON l.ProductNo = p.`No`
+    WHERE l.SN = p_SN
+      AND l.UserID = p_UserID
+      AND p.UserID = p_UserID;
 END //
 
 DELIMITER ;
