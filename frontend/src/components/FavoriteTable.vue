@@ -67,7 +67,7 @@ function totalAmount(favorite) {
                 修改
               </button>
               <button
-                v-if="props.allowDelete"
+                v-if="props.allowDelete && favorite.sn != null"
                 class="text-button danger-text"
                 type="button"
                 @click="$emit('delete', favorite)"

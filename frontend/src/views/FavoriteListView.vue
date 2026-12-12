@@ -18,6 +18,9 @@ const canEditFavorites = computed(
       (favorite) => favorite.sn != null && favorite.purchaseQuantity != null,
     ),
 )
+const canDeleteFavorites = computed(
+  () => !backendQuery.value || favorites.value.every((favorite) => favorite.sn != null),
+)
 const backendTotalAmount = ref(null)
 const loading = ref(true)
 const saving = ref(false)
@@ -130,12 +133,16 @@ async function saveFavorite(payload) {
 async function removeFavorite() {
   deleting.value = true
   error.value = ''
+  const favorite = deletingFavorite.value
   try {
-    await favoriteApi.deleteFavorite(deletingFavorite.value.sn)
+    await favoriteApi.deleteFavorite(favorite.sn, currentUser.value.userId)
     favorites.value = favorites.value.filter(
-      (favorite) => favorite.sn !== deletingFavorite.value.sn,
+      (item) => item.sn !== favorite.sn,
     )
     deletingFavorite.value = null
+    if (backendQuery.value) {
+      await loadFavorites({ preserveOnError: true, successfulAction: '刪除' })
+    }
   } catch (requestError) {
     error.value = requestError.message || '刪除失敗，請稍後再試。'
   } finally {
@@ -225,7 +232,7 @@ onMounted(loadFavorites)
         <p v-if="backendQuery" class="data-note">
           {{
             canEditFavorites
-              ? '修改目前僅支援購買數量與預計扣款帳號；商品價格及手續費率僅供參考。'
+              ? '可修改購買數量及預計扣款帳號，也可刪除喜好紀錄；商品價格及手續費率僅供參考。'
               : '查詢回應尚未包含修改所需的 sn 或購買數量，請確認後端已部署更新後的 API 契約。'
           }}
         </p>
@@ -235,7 +242,7 @@ onMounted(loadFavorites)
           v-else
           :favorites="favorites"
           :allow-edit="canEditFavorites"
-          :allow-delete="!backendQuery"
+          :allow-delete="canDeleteFavorites"
           @edit="openEdit"
           @delete="deletingFavorite = $event"
         />

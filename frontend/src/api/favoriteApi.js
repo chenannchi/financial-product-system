@@ -14,6 +14,11 @@ const useMockUpdate =
   useMockQuery ||
   import.meta.env.VITE_USE_MOCK_FAVORITE_UPDATE === 'true' ||
   import.meta.env.VITE_USE_MOCK_FAVORITE_MUTATIONS === 'true'
+const useMockDelete =
+  forceMockApi ||
+  useMockQuery ||
+  import.meta.env.VITE_USE_MOCK_FAVORITE_DELETE === 'true' ||
+  import.meta.env.VITE_USE_MOCK_FAVORITE_MUTATIONS === 'true'
 
 export const favoriteApi = {
   getFavorites(userId) {
@@ -43,7 +48,8 @@ export const favoriteApi = {
       .then(({ data }) => data)
   },
 
-  deleteFavorite(sn) {
-    return mockFavoriteApi.deleteFavorite(sn)
+  deleteFavorite(sn, userId) {
+    if (useMockDelete) return mockFavoriteApi.deleteFavorite(sn)
+    return http.delete(`/api/favorite-products/${sn}`, { params: { userId } })
   },
 }
