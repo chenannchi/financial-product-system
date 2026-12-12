@@ -31,13 +31,11 @@ watch(
 
 function submit() {
   const payload = {
+    productName: form.productName.trim(),
+    price: Number(form.price),
+    feeRate: Number(form.feeRatePercent) / 100,
     purchaseQuantity: Number(form.purchaseQuantity),
     plannedDebitAccount: form.plannedDebitAccount.trim(),
-  }
-  if (!isEditing.value) {
-    payload.productName = form.productName.trim()
-    payload.price = Number(form.price)
-    payload.feeRate = Number(form.feeRatePercent) / 100
   }
   emit('submit', payload)
 }
@@ -54,17 +52,17 @@ function submit() {
         <button class="icon-button" type="button" aria-label="關閉" @click="emit('cancel')">×</button>
       </div>
       <form class="form-grid" @submit.prevent="submit">
-        <label v-if="!isEditing">
+        <label>
           商品名稱
-          <input v-model="form.productName" required maxlength="100" placeholder="例如：穩健收益債券基金" />
+          <input v-model="form.productName" required maxlength="150" placeholder="例如：穩健收益債券基金" />
         </label>
-        <label v-if="!isEditing">
+        <label>
           商品價格（NT$，整數）
           <input v-model.number="form.price" required type="number" min="0" step="1" />
         </label>
-        <label v-if="!isEditing">
+        <label>
           手續費率（%）
-          <input v-model.number="form.feeRatePercent" required type="number" min="0" step="0.01" />
+          <input v-model.number="form.feeRatePercent" required type="number" min="0" step="0.0001" />
         </label>
         <label>
           購買數量
