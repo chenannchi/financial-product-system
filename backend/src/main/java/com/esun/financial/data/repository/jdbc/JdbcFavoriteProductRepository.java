@@ -26,6 +26,8 @@ public class JdbcFavoriteProductRepository implements FavoriteProductRepository 
             "{call sp_add_favorite_product(?, ?, ?, ?, ?, ?)}";
     private static final String UPDATE_FAVORITE_PRODUCT_CALL =
             "{call sp_update_favorite_product(?, ?, ?, ?)}";
+    private static final String DELETE_FAVORITE_PRODUCT_CALL =
+            "{call sp_delete_favorite_product(?, ?)}";
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -136,6 +138,36 @@ public class JdbcFavoriteProductRepository implements FavoriteProductRepository 
                         hasResultSet = statement.getMoreResults();
                     }
                     throw new EmptyResultDataAccessException(1);
+                }
+        );
+    }
+
+    @Override
+    public void deleteFavoriteProduct(Long sn, String userId) {
+        jdbcTemplate.execute(
+                connection -> {
+                    CallableStatement statement = connection.prepareCall(DELETE_FAVORITE_PRODUCT_CALL);
+                    statement.setLong(1, sn);
+                    statement.setString(2, userId);
+                    return statement;
+                },
+                (CallableStatementCallback<Void>) statement -> {
+                    boolean hasResultSet = statement.execute();
+                    while (true) {
+                        if (hasResultSet) {
+                            try (ResultSet resultSet = statement.getResultSet()) {
+                                if (resultSet != null) {
+                                    while (resultSet.next()) {
+                                        // Consume the Stored Procedure response before closing the statement.
+                                    }
+                                }
+                            }
+                        } else if (statement.getUpdateCount() == -1) {
+                            break;
+                        }
+                        hasResultSet = statement.getMoreResults();
+                    }
+                    return null;
                 }
         );
     }

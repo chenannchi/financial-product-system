@@ -26,4 +26,6 @@ public interface FavoriteProductRepository {
             Integer purchaseQuantity,
             String account
     );
+
+    void deleteFavoriteProduct(Long sn, String userId);
 }

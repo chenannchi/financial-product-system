@@ -107,4 +107,9 @@ public class FavoriteProductServiceImpl implements FavoriteProductService {
                 record.totalAmount()
         );
     }
+
+    @Override
+    public void deleteFavoriteProduct(Long sn, String userId) {
+        favoriteProductRepository.deleteFavoriteProduct(sn, userId);
+    }
 }
